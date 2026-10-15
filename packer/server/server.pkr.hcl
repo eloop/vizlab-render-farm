@@ -118,7 +118,7 @@ build {
         --hqueue-server-dir /opt/hqueue
 
       # Create Houdini distribution symlink
-      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs21.0 hfs.linux-x86_64"
+      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs22.0 hfs.linux-x86_64"
       EOT
     ]
   }

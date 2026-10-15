@@ -114,7 +114,7 @@ build {
       --no-install-hqueue-server \
       --no-install-hqueue-client
 
-      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs21.0 hfs.linux-x86_64"
+      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs22.0 hfs.linux-x86_64"
 
       cd /mnt/ramdisk/houdini* && sudo ./houdini.install \
       --no-root-check\

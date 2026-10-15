@@ -86,6 +86,26 @@ resource "openstack_networking_secgroup_rule_v2" "external_rule_1d_mq" {
   security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
 }
 
+# viz
+resource "openstack_networking_secgroup_rule_v2" "external_rule_1e_hq" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 5000 # hq web server
+  port_range_max    = 5000
+  remote_ip_prefix  = "150.203.248.131/32" #hester
+  security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
+}
+resource "openstack_networking_secgroup_rule_v2" "external_rule_1e_mq" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 37801
+  port_range_max    = 37801
+  remote_ip_prefix  = "150.203.248.131/32" #hester
+  security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
+}
+
 # mf (drews home desktop)
 resource "openstack_networking_secgroup_rule_v2" "external_rule_2_hq" {
   direction         = "ingress"

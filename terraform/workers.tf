@@ -104,7 +104,7 @@ resource "null_resource" "worker_configure" {
       sudo systemctl restart hqueue-client
 
       # force it to use the license server!
-      bash -c "pushd /opt/hfs21.0 && source houdini_setup && hserver -S newlicenses && popd"
+      bash -c "pushd /opt/hfs22.0 && source houdini_setup && hserver -S newlicenses && popd"
 
       # drw900 - H20.5
       #sudo cp ./confs/hqclient/hqclient.service /etc/systemd/system
