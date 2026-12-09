@@ -63,7 +63,8 @@ build {
       <<EOT
       sudo apt-get -y install nfs-common
       sudo mkdir -p /g/data/z03
-      sudo -- sh -c 'echo gdata1a.cloud.nci.org.au:/mnt/gdata1a/z03    /g/data/z03    nfs    _netdev,auto,hard,intr,timeo=10,retrans=10,vers=4 0 0 >> /etc/fstab'
+      #sudo -- sh -c 'echo gdata1a.cloud.nci.org.au:/mnt/gdata1a/z03    /g/data/z03    nfs    _netdev,auto,hard,intr,timeo=10,retrans=10,vers=4 0 0 >> /etc/fstab'
+      sudo -- sh -c 'echo gdata7.cloud.nci.org.au:/mnt/gdata/z03    /g/data/z03    nfs    _netdev,auto,intr,,vers=3 0 0 >> /etc/fstab'
       EOT
     ]
   }

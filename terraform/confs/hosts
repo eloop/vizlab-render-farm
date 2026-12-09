@@ -41,4 +41,3 @@ ff02::2 ip6-allrouters
 10.0.7.27 hq-worker-027 hq-worker-027-internal
 10.0.7.28 hq-worker-028 hq-worker-028-internal
 10.0.7.29 hq-worker-029 hq-worker-029-internal
-10.0.7.30 hq-worker-030 hq-worker-030-internal

@@ -21,7 +21,7 @@ locals {
 
 variable "source_image_id" {
   type        = string
-  default = "3dccd985-1b91-4d78-af62-667ce8b53c46"
+  default = "ed91f463-265d-4a87-ab1c-32ac0f678747"
   description = "The source image ID to build from"
 }
 

@@ -7,7 +7,7 @@ variable "image_name" {
 
 variable "houdini_software_path" {
   type        = string
-  default     = "/home/drw900/Downloads/HOUDINI/houdini-22.0.466-linux_x86_64_gcc14.2.tar.gz"
+  default     = "/home/drw900/Downloads/HOUDINI/houdini-22.0.508-linux_x86_64_gcc14.2.tar.gz"
   description = "Path to the Houdini software package"
 }
 
