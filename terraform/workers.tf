@@ -16,10 +16,9 @@ resource "openstack_compute_instance_v2" "hq_worker" {
     delete = "20m"
   }
 
-  # these are all be hidden from external view
+  # hidden from external view: internal farm talk + ssh from the bastion only
   security_groups = [
-    "default", "ssh",
-    "${openstack_networking_secgroup_v2.wideopen_group.name}"
+    "${openstack_networking_secgroup_v2.farm_group.name}"
   ]
 
   count       = var.n_workers
@@ -75,15 +74,15 @@ resource "null_resource" "worker_configure" {
   count       = var.n_workers
   depends_on = [
     openstack_compute_instance_v2.hq_worker,
+    local_file.hosts,
   ]
 
   # this works wonders!! :-)
   triggers = {
     instance_id = openstack_compute_instance_v2.hq_worker[count.index].id
-    n_workers = var.n_workers
-    # problems still with hosts stuff..
-    #hosts_content = filemd5("${path.module}/confs/hosts")
-    #hosts_hash = locals.hosts_md5
+    # re-run whenever the generated hosts file changes, so worker
+    # /etc/hosts follows the farm size (and any other hosts edits)
+    hosts_hash = local.hosts_md5
   }
 
   provisioner "file" {

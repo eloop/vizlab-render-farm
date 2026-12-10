@@ -1,9 +1,12 @@
+# resolve paths relative to this script, not the caller's CWD
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 echo "source me...."
 
 # Get latest image information
 echo "Finding latest images..."
-chmod +x "./scripts/get_latest_images.py"
-eval $("./scripts/get_latest_images.py")
+chmod +x "$SCRIPT_DIR/scripts/get_latest_images.py"
+eval $("$SCRIPT_DIR/scripts/get_latest_images.py")
 
 echo "Using server image: $SERVER_IMAGE_NAME ($SERVER_IMAGE_ID)"
 echo "Using worker image: $WORKER_IMAGE_NAME ($WORKER_IMAGE_ID)"

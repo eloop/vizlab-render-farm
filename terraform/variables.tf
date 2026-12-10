@@ -105,13 +105,6 @@ variable "license_server" {
   description = "The Houdini license server address (internal)"
 }
 
-# Storage Configuration
-variable "vizfs_ip" {
-  type        = string
-  default     = "10.150.0.20"
-  description = "The IP address of the VizFS server"
-}
-
 # Tailscale Configuration
 variable "tailscale_auth_key" {
   type = string

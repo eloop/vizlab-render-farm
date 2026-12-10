@@ -16,9 +16,10 @@ resource "openstack_compute_instance_v2" "hq_server" {
 
   key_pair    = "z03"
 
-  # no external ssh at the moment?
-  security_groups = ["default","ssh","ping",
-    "${openstack_networking_secgroup_v2.wideopen_group.name}",
+  # external access only via the tf-external-rules allowlist, no public
+  # ssh (come in via the bastion or bastion-ts), no ping group.
+  security_groups = [
+    "${openstack_networking_secgroup_v2.farm_group.name}",
     "${openstack_networking_secgroup_v2.external_group.name}"
   ]
 
@@ -100,7 +101,7 @@ resource "openstack_compute_instance_v2" "hq_server" {
 
       # mount the data disk, now done in the image?
       #sudo mkdir -p /data
-      #sudo -- sh -c 'echo ${var.vizfs_ip}:/data /data  nfs    _netdev,auto,hard,intr,timeo=10,retrans=10 0 0 >> /etc/fstab'
+      #sudo -- sh -c 'echo NFS_SERVER:/data /data  nfs    _netdev,auto,hard,intr,timeo=10,retrans=10 0 0 >> /etc/fstab'
 
       touch hello_3.txt
 
@@ -139,6 +140,37 @@ resource "openstack_compute_instance_v2" "hq_server" {
 resource "openstack_compute_floatingip_associate_v2" "fip_1" {
   floating_ip = var.headnode_ip
   instance_id = openstack_compute_instance_v2.hq_server.id
+}
+
+# Keep the server's /etc/hosts in sync with the generated hosts file.
+# Re-runs whenever the file content changes (e.g. n_workers scaled),
+# unlike the instance provisioner which only runs at creation.
+resource "null_resource" "server_hosts_sync" {
+  triggers = {
+    instance_id = openstack_compute_instance_v2.hq_server.id
+    hosts_hash  = local.hosts_md5
+  }
+
+  depends_on = [local_file.hosts, openstack_compute_instance_v2.hq_server]
+
+  provisioner "file" {
+    source      = "${path.module}/confs/hosts"
+    destination = "/tmp/hosts.new"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo cp /tmp/hosts.new /etc/hosts",
+      "rm -f /tmp/hosts.new",
+    ]
+  }
+
+  connection {
+    type        = "ssh"
+    user        = var.ssh_username
+    private_key = file(var.ssh_private_key_file)
+    host        = openstack_compute_instance_v2.hq_server.network[0].fixed_ip_v4
+  }
 }
 
 # Commented out old disk configuration code preserved for reference

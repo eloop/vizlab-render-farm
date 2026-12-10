@@ -86,16 +86,38 @@ vizlab-render-farm/
    - Configure HQueue
    - Set up Tailscale subnet routing for VPN access
 
+## Network Security
+
+All firewalling is done with OpenStack security groups managed in `terraform/networking.tf`. There are two groups:
+
+### `tf-farm-internal-rules` (attached to server + all workers)
+
+- Ingress: all protocols between farm members (the group references itself)
+- Ingress: ssh (tcp/22) from the bastion only (`10.0.2.136/32`) — this also covers the tailscale subnet route via `bastion-ts`, which SNATs to the bastion's IP
+- Egress: IPv4 anywhere (stateful, so inbound replies need no extra rule)
+- No IPv6 rules at all — IPv6 is effectively denied
+
+### `tf-external-rules` (attached to the server only)
+
+- tcp/5000 (hq web server) from the allowlisted machines — the list is the `locals.external_machines` map at the top of `networking.tf`, one line per machine (`name = "cidr" # who`). Add or remove a line and `terraform apply`; nothing else is touched
+- icmp ping from `150.203.248.0/24`
+- Egress: IPv4 anywhere
+
+There is **no public SSH and no public ping**. Admin access is via the bastion (`ssh -J bastion` or through the bastion tailscale subnet route).
+
+### Out-of-band (hand-managed) dependencies
+
+- The `VizLab Licenses` security group on the `newlicenses` VM (10.0.1.216) is **not** terraform-managed; it has an ingress rule for tcp/1714-1715 from `10.0.7.0/24` so the farm can reach the license server. If it is ever rebuilt by hand, re-add that rule.
+
 ## Configuration
 
 ### Key Variables (in `terraform/variables.tf`)
 
-- `n_workers`: Number of worker nodes (default: **30**)
+- `n_workers`: Number of worker nodes (default: **29**)
 - `cluster_subnet`: Internal network subnet (default: `10.0.7`)
 - `server_flavor`: OpenStack flavor for server (default: `c3ep.4c8m20d`)
 - `worker_flavor`: OpenStack flavor for workers (default: `c3ep.16c32m20d`)
 - `license_server`: Houdini license server IP (default: `10.0.1.216`)
-- `vizfs_ip`: VizFS shared storage server IP (default: `10.150.0.20`)
 - `headnode_ip`: HQueue server floating IP (default: `130.56.246.40`)
 - `tailscale_auth_key`: Tailscale auth key for VPN access
 - `tailscale_api_key`: Tailscale API key for managing devices
@@ -142,14 +164,12 @@ variable "n_workers" {
 
 ## Maintenance
 
-- The server node is assigned a floating IP (`130.56.246.40`) for external access
-- Worker nodes are only accessible within the internal network (`10.0.7.x`)
-- **Tailscale VPN**: The project uses Tailscale subnet routing for VPN access, eliminating the need for a separate bastion host
-  - Tailscale auth key is configured in `terraform/variables.tf`
-  - The server node acts as a Tailscale subnet router
-- Configuration changes to workers (e.g., hosts file updates) are automatically propagated when changing `n_workers`
-- Base images use Ubuntu 24.04 with Houdini 21.0.671 pre-installed
-- Shared storage is provided via VizFS at `10.150.0.20`
+- The server node is assigned a floating IP (`130.56.246.40`) for external access, restricted to the allowlist above
+- Worker nodes are only accessible within the internal network
+- **Tailscale VPN**: access is via the `bastion` VM (`bastion-ts`) acting as a tailscale subnet router
+- The generated `confs/hosts` file is synced to the server and all workers automatically: `null_resource.server_hosts_sync` and the `worker_configure` triggers re-run whenever the hosts file content changes (e.g. `n_workers` scaled) — no manual hosts copying needed
+- Use a stable terraform release; the 1.16 dev line has a core panic (`value is unknown`) in file provisioners. A known-good binary is at `~/bin/terraform-1.13`
+- Shared storage is gdata NFS (`gdata7.cloud.nci.org.au`, mounted at `/g/data/z03`); the old VizFS (`10.150.0.20`) is no longer used
 
 ## Troubleshooting
 
