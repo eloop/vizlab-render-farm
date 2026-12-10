@@ -105,18 +105,18 @@ variable "license_server" {
   description = "The Houdini license server address (internal)"
 }
 
-# Tailscale Configuration
-variable "tailscale_auth_key" {
-  type = string
-  default = "tskey-auth-kbEDxUByMu11CNTRL-WGfXicmkctKZXnXicmkctKGG6qfhHN5y"
-  description = "Tailscale authentication key for the headnode"
-}
-
-variable "tailscale_api_key" {
-  type = string
-  default = "tskey-api-kgsUfnMpE511CNTRL-zubpVf8cDXBMGjpVf8cDXBz3UANA1gVZQ"
-  description = "Tailscale API key for managing devices"
-}
+# # Tailscale disabled - see note in main.tf. When re-enabling, keep the
+# # keys in TF_VAR_ env vars, not here, and rotate both keys (they were
+# # committed to this file historically).
+# variable "tailscale_auth_key" {
+#   type = string
+#   description = "Tailscale authentication key for the headnode"
+# }
+#
+# variable "tailscale_api_key" {
+#   type = string
+#   description = "Tailscale API key for managing devices"
+# }
 
 # Image Configuration
 variable "server_image_prefix" {

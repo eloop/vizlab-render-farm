@@ -8,10 +8,13 @@ terraform {
       source  = "terraform-provider-openstack/openstack"
       version = "~> 1.49.0"
     }
-    tailscale = {
-      source = "tailscale/tailscale"
-      version = "0.13.5"
-    }
+    # # tailscale disabled for now - there was never a clean way to
+    # # destroy the tailscale device registrations when the farm is
+    # # rebuilt; the bastion-ts subnet router covers VPN access.
+    # tailscale = {
+    #   source = "tailscale/tailscale"
+    #   version = "0.13.5"
+    # }
   }
   required_version = ">= 1.3.4"
 }
@@ -27,10 +30,11 @@ terraform {
 #   user_domain_name = "NCI"
 # }
 
-provider "tailscale" {
-  api_key = "${var.tailscale_api_key}"
-  tailnet = "drew.whitehouse@gmail.com"
-}
+# # tailscale disabled - see note at required_providers above
+# provider "tailscale" {
+#   api_key = "${var.tailscale_api_key}"
+#   tailnet = "drew.whitehouse@gmail.com"
+# }
 
 # A group so we can enforce antiaffinity/affinity
 resource "openstack_compute_servergroup_v2" "hq-server-group" {
