@@ -40,7 +40,6 @@ vizlab-render-farm/
 │   ├── server.tf            # Server node configuration
 │   ├── workers.tf           # Worker nodes configuration
 │   ├── networking.tf        # Security groups and firewall rules
-│   ├── hosts.tf             # Hosts file generation
 │   └── variables.tf         # Variable definitions
 └── scripts/                  # Utility scripts
     ├── build_all_images.sh   # Build all images (base, server, worker)
@@ -53,7 +52,7 @@ vizlab-render-farm/
     ├── rebuild_everything.sh # Full rebuild (images + deploy)
     ├── get_latest_images.py  # Find latest OpenStack images
     ├── cleanup_old_images.py # Remove old images (keeps 2 latest)
-    └── genhosts.py           # Generate hosts file from variables.tf
+    └── rebuild_everything.sh # Full rebuild (images + deploy)
 ```
 
 ## Quick Start
@@ -159,7 +158,6 @@ variable "n_workers" {
 - `scripts/rebuild_everything.sh`: Full rebuild (images + deploy)
 
 ### Utilities
-- `scripts/genhosts.py`: Generate hosts file from `terraform/variables.tf`
 - `setup.sh`: Source OpenStack credentials and export Terraform/Packer variables
 - `set_image_envars.sh`: Get latest images and set Terraform image ID variables
 

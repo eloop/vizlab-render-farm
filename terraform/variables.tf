@@ -38,7 +38,8 @@ variable "n_workers" {
   default = 29
 }
 
-# If this gets changed, remember to change in confs/genhost.py as well and regenerate.
+# The generated hosts file (terraform/main.tf -> confs/hosts) and the
+# nodes' /etc/hosts follow the farm size automatically.
 variable "cluster_subnet" {
   type = string
   default = "10.0.7"
