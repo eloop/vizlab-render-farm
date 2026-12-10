@@ -119,15 +119,15 @@ variable "headnode_ip" {
   default = "130.56.246.40"
 }
 
-# tailscale key for the headnode
-variable "tailscale_key" {
-  type = string
-  default = "tskey-auth-kjGd1n2CNTRL-kzTFCNvrMahhQbFCNvrMahqBUBEp8aiqX"
-}
-variable "tailscale_api_key" {
-  type = string
-  default = "tskey-api-k2HdG33CNTRL-DXsWCfhjzcKSa5XCfhjzcKQUmVtUChcSH"
-}
+# # tailscale disabled on the worker image - the bastion-ts subnet
+# # router covers VPN access. When re-enabling, supply keys via PKR_VAR_
+# # env vars, not here, and rotate them (they were committed here once).
+# variable "tailscale_key" {
+#   type = string
+# }
+# variable "tailscale_api_key" {
+#   type = string
+# }
 
 variable "bastion_ip" {
   type = string

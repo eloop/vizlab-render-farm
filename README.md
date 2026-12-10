@@ -108,6 +108,7 @@ There is **no public SSH and no public ping**. Admin access is via the bastion (
 ### Out-of-band (hand-managed) dependencies
 
 - The `VizLab Licenses` security group on the `newlicenses` VM (10.0.1.216) is **not** terraform-managed; it has an ingress rule for tcp/1714-1715 from `10.0.7.0/24` so the farm can reach the license server. If it is ever rebuilt by hand, re-add that rule.
+- `newlicenses` has no public SSH: reach it via the bastion (both are in the `default` group, whose ingress-from-default covers tcp/22) or via the bastion tailscale subnet route.
 
 ## Configuration
 
