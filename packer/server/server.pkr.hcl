@@ -1,6 +1,14 @@
 locals {
   timestamp = regex_replace(timestamp(), "[- TZ:]", "")
   image_name = "${var.image_name}-${local.timestamp}"
+
+  # Everything houdini-related derives from the tarball filename:
+  #   houdini-<version>-linux_x86_64_<gcc>.tar.gz
+  # e.g. houdini-22.0.508-linux_x86_64_gcc14.2.tar.gz gives
+  #   houdini_version = "22.0.508", houdini_major_minor = "22.0"
+  houdini_tarball     = basename(var.houdini_software_path)
+  houdini_version     = regex("houdini-([0-9]+\\.[0-9]+\\.[0-9]+)-", local.houdini_tarball)[0]
+  houdini_major_minor = regex("houdini-([0-9]+\\.[0-9]+)\\.", local.houdini_tarball)[0]
 }
 
 # OpenStack source configuration
@@ -21,12 +29,12 @@ source "openstack" "server" {
 
   # Image metadata
   metadata = {
-    build_date    = "{{ timestamp }}"
-    os_version    = "24.04"
-    os_flavor     = "server"
-    builder       = "packer"
-    base_image_id = var.base_image_id
-    houdini_version = "21.0.671"
+    build_date      = "{{ timestamp }}"
+    os_version      = "24.04"
+    os_flavor       = "server"
+    builder         = "packer"
+    base_image_id   = var.base_image_id
+    houdini_version = local.houdini_version
   }
 }
 
@@ -118,8 +126,8 @@ build {
         --install-hqueue-server \
         --hqueue-server-dir /opt/hqueue
 
-      # Create Houdini distribution symlink
-      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs22.0 hfs.linux-x86_64"
+      # Create Houdini distribution symlink (version derived from the tarball name)
+      sudo sh -c "cd /opt && mkdir -p houdini_distros && cd houdini_distros && ln -s /opt/hfs${local.houdini_major_minor} hfs.linux-x86_64"
       EOT
     ]
   }

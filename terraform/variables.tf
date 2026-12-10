@@ -38,6 +38,15 @@ variable "n_workers" {
   default = 29
 }
 
+# Houdini install dir suffix (derived from the distro tarball at image
+# build time - keep in sync with the tarball in packer/*/variables.pkr.hcl:
+# houdini-22.0.508-... installs as /opt/hfs22.0). Used by the hserver
+# provisioners.
+variable "hfs_dir" {
+  type    = string
+  default = "22.0"
+}
+
 # The generated hosts file (terraform/main.tf -> confs/hosts) and the
 # nodes' /etc/hosts follow the farm size automatically.
 variable "cluster_subnet" {

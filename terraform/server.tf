@@ -71,7 +71,7 @@ resource "openstack_compute_instance_v2" "hq_server" {
       sudo chown hquser:hqgroup /home/hquser/.sesi_licenses.pref
 
       # make sure we read the latest config (network folders etc)
-      bash -c "pushd /opt/hfs22.0 && source houdini_setup && hserver -S newlicenses && popd"
+      bash -c "pushd /opt/hfs${var.hfs_dir} && source houdini_setup && hserver -S newlicenses && popd"
       sudo systemctl restart hqueue-server
 
 
