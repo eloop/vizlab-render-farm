@@ -10,25 +10,25 @@
 
 variable "username" {
   description = "openstack username"
-  type = string
-  sensitive = true
+  type        = string
+  sensitive   = true
 }
 
 variable "password" {
   description = "openstack password"
-  type = string
-  sensitive = true
+  type        = string
+  sensitive   = true
 }
 
 variable "tenant" {
   description = "openstack tenant"
-  type = string
-  sensitive = true
+  type        = string
+  sensitive   = true
 }
 
 # "dev"|"prod"|"testing" etc
 variable "devtag" {
-  type = string
+  type    = string
   default = "dev"
 }
 
@@ -50,23 +50,23 @@ variable "hfs_dir" {
 # The generated hosts file (terraform/main.tf -> confs/hosts) and the
 # nodes' /etc/hosts follow the farm size automatically.
 variable "cluster_subnet" {
-  type = string
+  type    = string
   default = "10.0.7"
 }
 
 # This is the Hqueue server.
 variable "headnode_ip" {
-  type = string
+  type    = string
   default = "130.56.246.40"
 }
 
 variable "server_flavor" {
-  type = string
+  type    = string
   default = "c3ep.4c8m20d"
 }
 
 variable "worker_flavor" {
-  type = string
+  type    = string
   default = "c3ep.16c32m20d"
 }
 

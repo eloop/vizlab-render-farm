@@ -17,8 +17,8 @@ resource "openstack_networking_secgroup_v2" "farm_group" {
 resource "openstack_networking_secgroup_rule_v2" "farm_self" {
   direction         = "ingress"
   ethertype         = "IPv4"
-  remote_group_id   = "${openstack_networking_secgroup_v2.farm_group.id}"
-  security_group_id = "${openstack_networking_secgroup_v2.farm_group.id}"
+  remote_group_id   = openstack_networking_secgroup_v2.farm_group.id
+  security_group_id = openstack_networking_secgroup_v2.farm_group.id
 }
 
 # ssh from the bastion
@@ -29,7 +29,7 @@ resource "openstack_networking_secgroup_rule_v2" "farm_bastion_ssh" {
   port_range_min    = 22
   port_range_max    = 22
   remote_ip_prefix  = "10.0.2.136/32"
-  security_group_id = "${openstack_networking_secgroup_v2.farm_group.id}"
+  security_group_id = openstack_networking_secgroup_v2.farm_group.id
 }
 
 # egress IPv4 anywhere
@@ -37,12 +37,12 @@ resource "openstack_networking_secgroup_rule_v2" "farm_egress" {
   direction         = "egress"
   ethertype         = "IPv4"
   remote_ip_prefix  = "0.0.0.0/0"
-  security_group_id = "${openstack_networking_secgroup_v2.farm_group.id}"
+  security_group_id = openstack_networking_secgroup_v2.farm_group.id
 }
 
 resource "openstack_networking_secgroup_v2" "external_group" {
-  name                 = "tf-external-rules"
-  description          = "Only open to certain IPs and ports"
+  name        = "tf-external-rules"
+  description = "Only open to certain IPs and ports"
   # without this the provider seeds the group with allow-all IPv4+IPv6
   # egress rules; we manage egress explicitly instead.
   delete_default_rules = true
@@ -53,7 +53,7 @@ resource "openstack_networking_secgroup_rule_v2" "external_egress" {
   direction         = "egress"
   ethertype         = "IPv4"
   remote_ip_prefix  = "0.0.0.0/0"
-  security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
+  security_group_id = openstack_networking_secgroup_v2.external_group.id
 }
 
 # ping from the vizlab desktop subnet
@@ -62,7 +62,7 @@ resource "openstack_networking_secgroup_rule_v2" "external_rule_ping" {
   ethertype         = "IPv4"
   protocol          = "icmp"
   remote_ip_prefix  = "150.203.248.0/24"
-  security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
+  security_group_id = openstack_networking_secgroup_v2.external_group.id
 }
 #
 # Machines allowed to reach the hq web server (tcp/5000 on the floating
@@ -73,22 +73,22 @@ resource "openstack_networking_secgroup_rule_v2" "external_rule_ping" {
 #
 locals {
   external_machines = {
-    hester   = "150.203.248.133/32" # drew's office desktop
-    boyd     = "150.203.248.58/32"  #
-    viz      = "150.203.248.131/32" #
-    drews_home_network = "202.153.210.58/32" # drew's home desktop
-    grainger = "150.203.248.74/32"  #
-    perceval = "150.203.248.62/32"  # stuart's dust-bin mac
-    stelarc  = "150.203.248.90/32"  #
-    olley    = "150.203.248.136/32" # ajay's laptop
-    brett    = "150.203.248.64/32"  # drew's desktop
-    olsen    = "150.203.248.116/32" # ajay's desktop
+    hester             = "150.203.248.133/32" # drew's office desktop
+    boyd               = "150.203.248.58/32"  #
+    viz                = "150.203.248.131/32" #
+    drews_home_network = "202.153.210.58/32"  # drew's home desktop
+    grainger           = "150.203.248.74/32"  #
+    perceval           = "150.203.248.62/32"  # stuart's dust-bin mac
+    stelarc            = "150.203.248.90/32"  #
+    olley              = "150.203.248.136/32" # ajay's laptop
+    brett              = "150.203.248.64/32"  # drew's desktop
+    olsen              = "150.203.248.116/32" # ajay's desktop
   }
 }
 
 # one tcp/5000 rule per machine in locals.external_machines
 resource "openstack_networking_secgroup_rule_v2" "external_hq" {
-  for_each          = local.external_machines
+  for_each = local.external_machines
 
   direction         = "ingress"
   ethertype         = "IPv4"
@@ -96,7 +96,7 @@ resource "openstack_networking_secgroup_rule_v2" "external_hq" {
   port_range_min    = 5000 # hq web server
   port_range_max    = 5000
   remote_ip_prefix  = each.value
-  security_group_id = "${openstack_networking_secgroup_v2.external_group.id}"
+  security_group_id = openstack_networking_secgroup_v2.external_group.id
 }
 
 # # for simon to take a look - add an entry to locals.external_machines instead

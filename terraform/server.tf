@@ -14,7 +14,7 @@ resource "openstack_compute_instance_v2" "hq_server" {
   #   group = "${openstack_compute_servergroup_v2.hq-server-group.id}"
   # }
 
-  key_pair    = "z03"
+  key_pair = "z03"
 
   # external access only via the tf-external-rules allowlist, no public
   # ssh (come in via the bastion or bastion-ts), no ping group.
@@ -24,95 +24,18 @@ resource "openstack_compute_instance_v2" "hq_server" {
   ]
 
   network {
-    name        = "z03"
+    name = "z03"
     #uuid        = "9227876a-c00a-4bc7-8cc5-4419b75f5bc5"
     fixed_ip_v4 = "${var.cluster_subnet}.253"
   }
 
   connection {
-    type             = "ssh"
-    user             = var.ssh_username
-    private_key      = file(var.ssh_private_key_file)
-    host             = self.network[0].fixed_ip_v4
+    type        = "ssh"
+    user        = var.ssh_username
+    private_key = file(var.ssh_private_key_file)
+    host        = self.network[0].fixed_ip_v4
     #bastion_user     = var.bastion_username
     #bastion_host     = var.bastion_host
-  }
-
-  provisioner "file" {
-    source      = "${path.module}/confs"
-    destination = "confs"
-  }
-
-  # these two are convenient while developing, may remove later
-  provisioner "local-exec" {
-    command = "ssh-keygen -f ~/.ssh/known_hosts -R ${self.name} || true"
-  }
-  provisioner "local-exec" {
-    command = "ssh-keygen -f ~/.ssh/known_hosts -R ${self.name}-internal || true"
-  }
-  provisioner "local-exec" {
-    command = "ssh-keygen -f ~/.ssh/known_hosts -R ${self.network[0].fixed_ip_v4} || true"
-  }
-
-  provisioner "remote-exec" {
-    inline = [
-      <<EOT
-
-      touch hello_1.txt
-
-      sudo cp ./confs/hosts /etc/hosts
-
-      touch hello_2.txt
-
-      # houdini configuration
-      sudo cp ./confs/hqserver/hqserver.ini /opt/hqueue
-      sudo cp ./confs/hqserver/network_folders.ini /opt/hqueue
-      sudo cp ./confs/hqserver/sesi_licenses.pref /home/hquser/.sesi_licenses.pref
-      sudo chown hquser:hqgroup /home/hquser/.sesi_licenses.pref
-
-      # make sure we read the latest config (network folders etc)
-      bash -c "pushd /opt/hfs${var.hfs_dir} && source houdini_setup && hserver -S newlicenses && popd"
-      sudo systemctl restart hqueue-server
-
-
-      # restart the houdini stuff, need to put this into something like supervisor of systemd units for reboot.
-      #sudo /opt/hqueue/scripts/hqserverd start
-      #sudo -u hquser /home/hquser/hqclient/hqclientd start
-      # drw900 - H20.5
-      # we want to run as hquser, not root so change ownership to make things easy
-      #sudo chown -R hquser:hqgroup /opt/hqueue
-      #sudo cp ./confs/hqserver/hqserver.service /etc/systemd/system
-      #sudo systemctl enable hqserver
-      #sudo systemctl start hqserver
-
-      # the PDG message queue service
-      # sudo cp ./confs/hmqserver/hmqserver.service /etc/systemd/system
-      # sudo cp ./confs/hmqserver/mqstart.sh /home/hquser/mqstart.sh
-      # sudo chmod +x /home/hquser/mqstart.sh
-      # sudo chown hquser:hqgroup /home/hquser/mqstart.sh
-      # sudo systemctl enable hmqserver
-      # sudo systemctl start hmqserver
-
-      # we won't do this for the time being, if we want to add it back in you'll need to add
-      # the floating ip to the rules so that the client can access mqserver via the hq-server name.
-      #sudo cp ./confs/hqclient/hqclient.service /etc/systemd/system
-      #sudo systemctl enable hqclient
-      #sudo systemctl start hqclient
-
-      # mount the data disk, now done in the image?
-      #sudo mkdir -p /data
-      #sudo -- sh -c 'echo NFS_SERVER:/data /data  nfs    _netdev,auto,hard,intr,timeo=10,retrans=10 0 0 >> /etc/fstab'
-
-      touch hello_3.txt
-
-      echo Done!
-
-      # # cleanup
-      # "rm -r confs",
-
-      EOT
-      ,
-    ]
   }
 
   #  provisioner "remote-exec" { inline = [ <<EOT
@@ -142,26 +65,47 @@ resource "openstack_compute_floatingip_associate_v2" "fip_1" {
   instance_id = openstack_compute_instance_v2.hq_server.id
 }
 
-# Keep the server's /etc/hosts in sync with the generated hosts file.
-# Re-runs whenever the file content changes (e.g. n_workers scaled),
-# unlike the instance provisioner which only runs at creation.
-resource "null_resource" "server_hosts_sync" {
+# Server configuration (hqserver.ini, network_folders.ini, license pref,
+# hosts file). Lives in a null_resource rather than instance provisioners
+# so it can re-run: an in-place image rebuild (the provider rebuilds when
+# image_id changes) resets the rootfs but does NOT re-run instance
+# provisioners - that trap left the server on image defaults once.
+resource "null_resource" "server_configure" {
   triggers = {
     instance_id = openstack_compute_instance_v2.hq_server.id
-    hosts_hash  = local.hosts_md5
+    confs_hash  = data.archive_file.node_confs.output_sha256
   }
 
-  depends_on = [local_file.hosts, openstack_compute_instance_v2.hq_server]
+  depends_on = [
+    openstack_compute_instance_v2.hq_server,
+    data.archive_file.node_confs,
+  ]
 
   provisioner "file" {
-    source      = "${path.module}/confs/hosts"
-    destination = "/tmp/hosts.new"
+    source      = data.archive_file.node_confs.output_path
+    destination = "/tmp/confs.tgz"
   }
 
   provisioner "remote-exec" {
     inline = [
-      "sudo cp /tmp/hosts.new /etc/hosts",
-      "rm -f /tmp/hosts.new",
+      "sudo rm -rf /home/ubuntu/confs && sudo mkdir -p /home/ubuntu/confs",
+      "sudo tar -xzf /tmp/confs.tgz -C /home/ubuntu/confs",
+      "rm -f /tmp/confs.tgz",
+
+      "test -f /home/ubuntu/confs/hosts || { echo FATAL: confs/hosts missing; exit 1; }",
+      "test -f /home/ubuntu/confs/hqserver/hqserver.ini || { echo FATAL: confs/hqserver/hqserver.ini missing; exit 1; }",
+
+      "sudo cp /home/ubuntu/confs/hosts /etc/hosts",
+      "sudo cp /home/ubuntu/confs/hqserver/hqserver.ini /opt/hqueue",
+      "sudo cp /home/ubuntu/confs/hqserver/network_folders.ini /opt/hqueue",
+      "sudo cp /home/ubuntu/confs/hqserver/sesi_licenses.pref /home/hquser/.sesi_licenses.pref",
+      "sudo chown hquser:hqgroup /home/hquser/.sesi_licenses.pref",
+      "test -f /opt/hqueue/hqserver.ini || { echo FATAL: hqserver.ini not installed; exit 1; }",
+      "sudo test -f /home/hquser/.sesi_licenses.pref || { echo FATAL: sesi_licenses.pref not installed; exit 1; }",
+
+      "bash -c \"pushd /opt/hfs${var.hfs_dir} && source houdini_setup && hserver -S newlicenses && popd\"",
+      "sudo systemctl restart hqueue-server",
+      "echo server configure done",
     ]
   }
 
@@ -173,6 +117,8 @@ resource "null_resource" "server_hosts_sync" {
   }
 }
 
+# Keep the server's /etc/hosts in sync with the generated hosts file.
+# Re-runs whenever the file content changes (e.g. n_workers scaled),
 # Commented out old disk configuration code preserved for reference
 
 /*

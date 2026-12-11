@@ -1,6 +1,7 @@
 orig/
 
 # Terraform
+terraform/confs.tgz
 *.tfstate
 *.tfstate.*
 *.tfvars
